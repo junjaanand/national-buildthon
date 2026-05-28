@@ -101,6 +101,9 @@ class CoughRecorder {
     /**
      * Stop recording and return audio blob.
      */
+    /**
+     * Stop recording and return audio blob.
+     */
     stop() {
         return new Promise((resolve) => {
             if (!this.mediaRecorder || this.mediaRecorder.state === 'inactive') {
@@ -112,10 +115,33 @@ class CoughRecorder {
             this.stopTimer();
             this.stopWaveform();
 
-            this.mediaRecorder.onstop = () => {
-                const mimeType = this.mediaRecorder.mimeType;
-                const blob = new Blob(this.audioChunks, { type: mimeType });
-                resolve(blob);
+            this.mediaRecorder.onstop = async () => {
+                try {
+                    const mimeType = this.mediaRecorder.mimeType;
+                    const rawBlob = new Blob(this.audioChunks, { type: mimeType });
+                    
+                    // Convert raw blob to ArrayBuffer
+                    const arrayBuffer = await rawBlob.arrayBuffer();
+                    
+                    // Ensure we have a valid AudioContext
+                    if (!this.audioContext || this.audioContext.state === 'closed') {
+                        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    } else if (this.audioContext.state === 'suspended') {
+                        await this.audioContext.resume();
+                    }
+                    
+                    // Decode the compressed audio (WebM/Ogg/etc.) to PCM AudioBuffer
+                    const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+                    
+                    // Encode the AudioBuffer to a standard 16-bit PCM WAV Blob
+                    const wavBlob = audioBufferToWav(audioBuffer);
+                    resolve(wavBlob);
+                } catch (err) {
+                    console.error('WAV conversion failed, falling back to raw recording format:', err);
+                    const mimeType = this.mediaRecorder.mimeType;
+                    const fallbackBlob = new Blob(this.audioChunks, { type: mimeType });
+                    resolve(fallbackBlob);
+                }
             };
 
             this.mediaRecorder.stop();
@@ -229,5 +255,65 @@ class CoughRecorder {
     }
 }
 
+/**
+ * Encodes an AudioBuffer into a standard 16-bit PCM WAV Blob.
+ */
+function audioBufferToWav(buffer) {
+    let numOfChan = buffer.numberOfChannels,
+        length = buffer.length * numOfChan * 2 + 44,
+        bufferArr = new ArrayBuffer(length),
+        view = new DataView(bufferArr),
+        channels = [], i, sample,
+        offset = 0,
+        pos = 0;
+
+    // Helper functions for binary writing
+    function setUint16(data) {
+        view.setUint16(pos, data, true);
+        pos += 2;
+    }
+
+    function setUint32(data) {
+        view.setUint32(pos, data, true);
+        pos += 4;
+    }
+
+    // write WAV Headers
+    setUint32(0x46464952);                         // "RIFF"
+    setUint32(length - 8);                         // file length - 8
+    setUint32(0x45564157);                         // "WAVE"
+
+    setUint32(0x20746d66);                         // "fmt " chunk
+    setUint32(16);                                 // chunk length
+    setUint16(1);                                  // sample format (1 = raw PCM)
+    setUint16(numOfChan);                          // channel count
+    setUint32(buffer.sampleRate);                  // sample rate
+    setUint32(buffer.sampleRate * numOfChan * 2);  // byte rate (sample rate * block align)
+    setUint16(numOfChan * 2);                      // block align (channel count * bytes per sample)
+    setUint16(16);                                 // bits per sample (16-bit PCM)
+
+    setUint32(0x61746164);                         // "data" chunk
+    setUint32(length - pos - 4);                   // chunk length
+
+    // Gather channel arrays
+    for (i = 0; i < numOfChan; i++) {
+        channels.push(buffer.getChannelData(i));
+    }
+
+    // Interleave channels and scale sample to 16-bit signed integer
+    while (pos < length) {
+        for (i = 0; i < numOfChan; i++) {
+            sample = Math.max(-1, Math.min(1, channels[i][offset])); // clamp to [-1.0, 1.0]
+            sample = (sample < 0 ? sample * 0x8000 : sample * 0x7FFF); // scale to 16-bit signed int range
+            view.setInt16(pos, sample, true); // write 16-bit sample (little endian)
+            pos += 2;
+        }
+        offset++;
+    }
+
+    return new Blob([bufferArr], { type: 'audio/wav' });
+}
+
 // Export singleton
 window.coughRecorder = new CoughRecorder();
+
