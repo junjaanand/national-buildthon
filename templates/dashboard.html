@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoughPrint — ASHA Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        body { background: #070b14; }
+        .dash-container { max-width: 800px; margin: 0 auto; padding: 24px; }
+        .dash-header { text-align: center; padding: 32px 0 24px; }
+        .dash-title { font-size: 1.6rem; font-weight: 800; background: linear-gradient(135deg, #00d4aa, #0ea5e9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .dash-subtitle { color: #8892b0; font-size: 0.9rem; margin-top: 4px; }
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+        .stat-card { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(0, 212, 170, 0.15); border-radius: 16px; padding: 20px; text-align: center; backdrop-filter: blur(10px); }
+        .stat-value { font-size: 2rem; font-weight: 800; margin-bottom: 4px; }
+        .stat-value.green { color: #00d4aa; }
+        .stat-value.red { color: #ff4757; }
+        .stat-value.amber { color: #ffa502; }
+        .stat-label { font-size: 0.75rem; color: #8892b0; text-transform: uppercase; letter-spacing: 1px; }
+        .alert-card { background: rgba(255, 71, 87, 0.08); border: 1px solid rgba(255, 71, 87, 0.2); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+        .alert-title { color: #ff4757; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .alert-text { color: #8892b0; font-size: 0.88rem; line-height: 1.6; }
+        .recent-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        .recent-table th { text-align: left; padding: 12px; font-size: 0.75rem; color: #8892b0; text-transform: uppercase; letter-spacing: 1px; border-bottom: 1px solid rgba(0, 212, 170, 0.1); }
+        .recent-table td { padding: 12px; font-size: 0.88rem; border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
+        .status-pill { padding: 4px 10px; border-radius: 100px; font-size: 0.75rem; font-weight: 600; }
+        .status-pill.healthy { background: rgba(0, 212, 170, 0.15); color: #00d4aa; }
+        .status-pill.danger { background: rgba(255, 71, 87, 0.15); color: #ff4757; }
+        .status-pill.warning { background: rgba(255, 165, 2, 0.15); color: #ffa502; }
+        .section-card { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(0, 212, 170, 0.15); border-radius: 16px; padding: 24px; margin-bottom: 16px; backdrop-filter: blur(10px); }
+        @media (max-width: 600px) { .stats-row { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="dash-container">
+        <div class="dash-header">
+            <h1 class="dash-title">📊 CoughPrint Dashboard</h1>
+            <p class="dash-subtitle">ASHA Worker & Health Department Analytics</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-value green">1,247</div>
+                <div class="stat-label">Total Screenings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value red">23</div>
+                <div class="stat-label">Flagged Cases</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value amber">5</div>
+                <div class="stat-label">Urgent Referrals</div>
+            </div>
+        </div>
+
+        <!-- Alert -->
+        <div class="alert-card">
+            <div class="alert-title">⚠️ Outbreak Alert</div>
+            <p class="alert-text">8 TB-suspected cases detected in <strong>Rampur village</strong> this week. Possible cluster outbreak. District Health Officer has been notified automatically.</p>
+        </div>
+
+        <!-- Recent Screenings -->
+        <div class="section-card">
+            <h3 style="margin-bottom: 12px; font-size: 1rem;">Recent Screenings</h3>
+            <table class="recent-table">
+                <thead>
+                    <tr>
+                        <th>Patient ID</th>
+                        <th>Location</th>
+                        <th>Result</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>#CP-4821</td>
+                        <td>Rampur PHC</td>
+                        <td><span class="status-pill danger">TB Suspected</span></td>
+                        <td>87.6%</td>
+                    </tr>
+                    <tr>
+                        <td>#CP-4820</td>
+                        <td>Sitapur CHC</td>
+                        <td><span class="status-pill healthy">Healthy</span></td>
+                        <td>94.2%</td>
+                    </tr>
+                    <tr>
+                        <td>#CP-4819</td>
+                        <td>Rampur PHC</td>
+                        <td><span class="status-pill danger">TB Suspected</span></td>
+                        <td>82.1%</td>
+                    </tr>
+                    <tr>
+                        <td>#CP-4818</td>
+                        <td>Lakhimpur PHC</td>
+                        <td><span class="status-pill warning">Asthma</span></td>
+                        <td>78.4%</td>
+                    </tr>
+                    <tr>
+                        <td>#CP-4817</td>
+                        <td>Sitapur CHC</td>
+                        <td><span class="status-pill healthy">Healthy</span></td>
+                        <td>91.8%</td>
+                    </tr>
+                    <tr>
+                        <td>#CP-4816</td>
+                        <td>Rampur PHC</td>
+                        <td><span class="status-pill danger">Pneumonia</span></td>
+                        <td>76.3%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="text-align: center; padding: 20px;">
+            <a href="/" class="btn-outline">← Back to Screening</a>
+        </div>
+    </div>
+</body>
+</html>

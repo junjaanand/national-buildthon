@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CoughPrint — AI Disease Screening</title>
+    <meta name="description" content="Screen for TB, Pneumonia, and Asthma from a 10-second cough recording. No doctor, no X-ray, no internet needed.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- ====== PARTICLE BACKGROUND ====== -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- ====== SCREEN 1: LANDING ====== -->
+    <div id="screen-landing" class="screen active">
+        <div class="container">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 64 64" class="lung-svg">
+                        <path d="M32 8 C32 8 20 16 16 28 C12 40 14 52 22 54 C30 56 32 44 32 44 C32 44 34 56 42 54 C50 52 52 40 48 28 C44 16 32 8 32 8Z" 
+                              fill="none" stroke="url(#lungGradient)" stroke-width="2.5" class="lung-path"/>
+                        <defs>
+                            <linearGradient id="lungGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#00d4aa"/>
+                                <stop offset="100%" style="stop-color:#0ea5e9"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <h1 class="app-title">CoughPrint</h1>
+                <p class="app-subtitle">AI-Powered Respiratory Disease Screening</p>
+            </div>
+
+            <div class="hero-text">
+                <p class="hero-tagline">Screen for <span class="highlight">TB</span>, <span class="highlight">Pneumonia</span> & <span class="highlight">Asthma</span> from a 10-second cough</p>
+            </div>
+
+            <button id="btn-start" class="btn-primary pulse-btn" onclick="startRecording()">
+                <span class="btn-icon">🎤</span>
+                <span class="btn-text">Start Screening</span>
+            </button>
+
+            <div class="trust-badges">
+                <div class="badge">
+                    <span class="badge-icon">⚡</span>
+                    <span>3 Sec Results</span>
+                </div>
+                <div class="badge">
+                    <span class="badge-icon">🔒</span>
+                    <span>100% Private</span>
+                </div>
+                <div class="badge">
+                    <span class="badge-icon">🆓</span>
+                    <span>Completely Free</span>
+                </div>
+            </div>
+
+            <!-- How it works -->
+            <div class="how-it-works">
+                <h3 class="section-title">How It Works</h3>
+                <div class="steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-icon">🎤</div>
+                        <p>Cough into your phone for 10 seconds</p>
+                    </div>
+                    <div class="step-arrow">→</div>
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-icon">🧠</div>
+                        <p>AI analyzes 36 acoustic features</p>
+                    </div>
+                    <div class="step-arrow">→</div>
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-icon">📊</div>
+                        <p>Get instant screening results</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demo Mode Toggle -->
+            <div class="demo-section">
+                <button class="btn-demo-toggle" onclick="toggleDemoMode()">
+                    🧪 Demo Mode
+                </button>
+            </div>
+
+            <!-- Demo Mode Panel (hidden by default) -->
+            <div id="demo-panel" class="demo-panel hidden">
+                <h3>🧪 Demo Mode — Pre-loaded Samples</h3>
+                <p class="demo-note">Use these for reliable stage demonstrations</p>
+                <div class="demo-buttons">
+                    <button class="btn-demo healthy" onclick="runDemo('healthy')">
+                        ✅ Healthy Cough
+                    </button>
+                    <button class="btn-demo tb" onclick="runDemo('tb')">
+                        🔴 TB Cough
+                    </button>
+                    <button class="btn-demo pneumonia" onclick="runDemo('pneumonia')">
+                        🟠 Pneumonia Cough
+                    </button>
+                    <button class="btn-demo asthma" onclick="runDemo('asthma')">
+                        🟡 Asthma Cough
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <footer class="footer">
+            <p>🔬 Based on research from MIT, IISc Bangalore & EPFL</p>
+            <p class="disclaimer-small">Screening tool only — not a medical diagnosis</p>
+        </footer>
+    </div>
+
+    <!-- ====== SCREEN 2: RECORDING ====== -->
+    <div id="screen-recording" class="screen">
+        <div class="container recording-container">
+            <h2 class="recording-title">Recording Your Cough</h2>
+            <p class="recording-instruction">Cough naturally into your device</p>
+            
+            <div class="mic-container">
+                <div class="mic-ring ring-1"></div>
+                <div class="mic-ring ring-2"></div>
+                <div class="mic-ring ring-3"></div>
+                <div class="mic-icon-wrapper">
+                    <span class="mic-icon">🎤</span>
+                </div>
+            </div>
+
+            <div class="waveform-container">
+                <canvas id="waveformCanvas" width="600" height="100"></canvas>
+            </div>
+
+            <div class="timer-section">
+                <div class="timer-bar">
+                    <div id="timer-progress" class="timer-progress"></div>
+                </div>
+                <span id="timer-text" class="timer-text">10s</span>
+            </div>
+
+            <button id="btn-stop" class="btn-secondary" onclick="stopRecording()">
+                ⏹ Stop & Analyze
+            </button>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN 3: ANALYZING ====== -->
+    <div id="screen-analyzing" class="screen">
+        <div class="container analyzing-container">
+            <div class="analyzing-animation">
+                <div class="pulse-circle"></div>
+                <div class="pulse-circle delay-1"></div>
+                <div class="pulse-circle delay-2"></div>
+                <span class="analyzing-icon">🧠</span>
+            </div>
+            <h2 class="analyzing-title">Analyzing Your Cough</h2>
+            <div class="analyzing-steps">
+                <p class="step-item" id="step-1">⏳ Extracting acoustic features...</p>
+                <p class="step-item" id="step-2">⏳ Generating spectrogram...</p>
+                <p class="step-item" id="step-3">⏳ Running AI classification...</p>
+                <p class="step-item" id="step-4">⏳ Preparing results...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== SCREEN 4: RESULTS ====== -->
+    <div id="screen-results" class="screen">
+        <div class="container results-container">
+            <!-- Top Result Banner -->
+            <div id="result-banner" class="result-banner">
+                <span id="result-icon" class="result-icon">✅</span>
+                <h2 id="result-label" class="result-label">Healthy</h2>
+                <p id="result-confidence" class="result-confidence">92.3% confidence</p>
+            </div>
+
+            <!-- Risk Level Badge -->
+            <div id="risk-badge" class="risk-badge low">
+                <span id="risk-text">LOW RISK</span>
+            </div>
+
+            <!-- Probability Bars -->
+            <div class="probabilities-section">
+                <h3 class="section-title">Screening Results</h3>
+                <div id="probability-bars" class="probability-bars">
+                    <!-- Filled by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Spectrogram & Waveform -->
+            <div class="visuals-section">
+                <h3 class="section-title">Audio Analysis</h3>
+                <div class="visual-card" id="spectrogram-card">
+                    <p class="visual-label">Mel Spectrogram</p>
+                    <img id="spectrogram-img" class="visual-img" alt="Spectrogram">
+                </div>
+                <div class="visual-card" id="waveform-card">
+                    <p class="visual-label">Waveform</p>
+                    <img id="waveform-img" class="visual-img" alt="Waveform">
+                </div>
+            </div>
+
+            <!-- Recommendation -->
+            <div class="recommendation-card">
+                <h3>💡 Recommendation</h3>
+                <p id="recommendation-text"></p>
+            </div>
+
+            <!-- Features Analyzed -->
+            <div class="features-badge">
+                <span>🔬 <span id="features-count">36</span> acoustic features analyzed in <span id="processing-time">2.1</span>s</span>
+            </div>
+
+            <!-- Actions -->
+            <div class="action-buttons">
+                <button class="btn-primary" onclick="resetApp()">
+                    🔄 Screen Again
+                </button>
+                <a href="https://www.google.com/maps/search/Primary+Health+Center+near+me" target="_blank" class="btn-outline">
+                    📍 Find Nearest PHC
+                </a>
+            </div>
+
+            <!-- Disclaimer -->
+            <div class="disclaimer-box">
+                <p id="disclaimer-text">⚠️ This is an AI-powered screening tool, NOT a medical diagnosis. Always confirm results with a qualified healthcare professional.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/recorder.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
